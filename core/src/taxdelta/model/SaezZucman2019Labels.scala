@@ -108,45 +108,8 @@ abstract class SaezZucman2019Labels extends ModelContext:
   override type LabelLeverOther        = LLOther
   override type LabelInstrument        = LInstrument
 
-  private def toParameterBoolean( key : String, value : Any ) : Option[Tuple2[LPBoolean,Boolean]] = 
-    value match
-      case vb : Boolean => // we can't rely on exception from cast when running under JS
-        try
-          Some( Tuple2( LPBoolean.valueOf(key), vb ) )
-        catch
-          case NonFatal(t) => None
-      case _ => None
+  protected def labelParameterBooleanFromString( labelStr : String ) : LabelParameterBoolean = LPBoolean.valueOf(labelStr)
+  protected def labelParameterDoubleFromString ( labelStr : String ) : LabelParameterDouble  = LPDouble.valueOf(labelStr)
+  protected def labelParameterOtherFromString  ( labelStr : String ) : LabelParameterOther   = LPOther.valueOf(labelStr)
 
-  private def toParameterDouble( key : String, value : Any ) : Option[Tuple2[LPDouble,Double]] =
-    value match
-      case vd : Double => // we can't rely on exception from cast when running under JS
-        try
-          Some( Tuple2( LPDouble.valueOf(key), vd ) )
-        catch
-          case NonFatal(t) => None
-      case vx : (Byte | Short | Int | Long | Float | BigInt | BigDecimal) => // the JS version will let other numerics pass through the first case, so for consistency...
-        val d : Double =
-          vx match
-            case b  : Byte       => b.toDouble
-            case s  : Short      => s.toDouble
-            case i  : Int        => i.toDouble
-            case l  : Long       => l.toDouble
-            case f  : Float      => f.toDouble
-            case bi : BigInt     => bi.toDouble
-            case bd : BigDecimal => bd.toDouble
-        try
-          Some( Tuple2( LPDouble.valueOf(key), d ) )
-        catch
-          case NonFatal(t) => None
-      case _ => None
-
-  private def toParameterOther( key : String, value : Any ) : Option[Tuple2[LPOther,Any]] =
-    try
-      Some( Tuple2( LPOther.valueOf(key), value ) )
-    catch
-      case NonFatal(t) => None
-
-  protected def findOverrideParametersBoolean( parameterOverrides : Map[String,Any] ) : Map[LPBoolean,Boolean] = parameterOverrides.map( toParameterBoolean ).flatten.toMap
-  protected def findOverrideParametersDouble ( parameterOverrides : Map[String,Any] ) : Map[LPDouble,Double]   = parameterOverrides.map( toParameterDouble ).flatten.toMap
-  protected def findOverrideParametersOther  ( parameterOverrides : Map[String,Any] ) : Map[LPOther,Any]       = parameterOverrides.map( toParameterOther ).flatten.toMap
 

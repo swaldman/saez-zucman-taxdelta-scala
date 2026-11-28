@@ -2,6 +2,8 @@ package taxdelta.model
 
 import scala.reflect.ClassTag
 
+import scala.util.control.NonFatal
+
 abstract class ModelContext:
 
   trait InputLabel
@@ -167,3 +169,49 @@ abstract class ModelContext:
     require(duplicateInstrumentLabels.isEmpty, "Duplicate instrument labels declared: " + duplicateInstrumentLabels)
     require(dependencyViolations.isEmpty, "Some instruments have unsatisfied dependencies to instruments which must be completed earlier: " + dependencyViolations)
 
+  // helper functions for parsing overrides
+  protected def labelParameterBooleanFromString( labelStr : String ) : LabelParameterBoolean // throw if not found
+  protected def labelParameterDoubleFromString ( labelStr : String ) : LabelParameterDouble // throw if not found
+  protected def labelParameterOtherFromString  ( labelStr : String ) : LabelParameterOther // throw if not found
+
+  private def toParameterBoolean( key : String, value : Any ) : Option[Tuple2[LabelParameterBoolean,Boolean]] = 
+    value match
+      case vb : Boolean => // we can't rely on exception from cast when running under JS
+        try
+          Some( Tuple2( labelParameterBooleanFromString(key), vb ) )
+        catch
+          case NonFatal(t) => None
+      case _ => None
+
+  private def toParameterDouble( key : String, value : Any ) : Option[Tuple2[LabelParameterDouble,Double]] =
+    value match
+      case vd : Double => // we can't rely on exception from cast when running under JS
+        try
+          Some( Tuple2( labelParameterDoubleFromString(key), vd ) )
+        catch
+          case NonFatal(t) => None
+      case vx : (Byte | Short | Int | Long | Float | BigInt | BigDecimal) => // the JS version will let other numerics pass through the first case, so for consistency...
+        val d : Double =
+          vx match
+            case b  : Byte       => b.toDouble
+            case s  : Short      => s.toDouble
+            case i  : Int        => i.toDouble
+            case l  : Long       => l.toDouble
+            case f  : Float      => f.toDouble
+            case bi : BigInt     => bi.toDouble
+            case bd : BigDecimal => bd.toDouble
+        try
+          Some( Tuple2( labelParameterDoubleFromString(key), d ) )
+        catch
+          case NonFatal(t) => None
+      case _ => None
+
+  private def toParameterOther( key : String, value : Any ) : Option[Tuple2[LabelParameterOther,Any]] =
+    try
+      Some( Tuple2( labelParameterOtherFromString(key), value ) )
+    catch
+      case NonFatal(t) => None
+
+  protected def findOverrideParametersBoolean( parameterOverrides : Map[String,Any] ) : Map[LabelParameterBoolean,Boolean] = parameterOverrides.map( toParameterBoolean ).flatten.toMap
+  protected def findOverrideParametersDouble ( parameterOverrides : Map[String,Any] ) : Map[LabelParameterDouble,Double]   = parameterOverrides.map( toParameterDouble ).flatten.toMap
+  protected def findOverrideParametersOther  ( parameterOverrides : Map[String,Any] ) : Map[LabelParameterOther,Any]       = parameterOverrides.map( toParameterOther ).flatten.toMap
