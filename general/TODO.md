@@ -109,6 +109,11 @@ Data come from Gethin and Fisher-Post (GF) plus WID, all individuals with income
 - **Instrument:** rate(g) = max(current(g) + [S_new(g) − S_cur(g)] / y(g), 0), where S(g) is
   `schedule.averageTax(ScaledExcessCurve(dataIncomeExcessCurve(g), λ))` and λ is
   `paramIndividualIncomeTaxCalibratedBaseShareOfIncome`. No crowd-out yet.
+- **Context:** `CountryContext(data : TaxdeltaData)` is the analog of core's `SaezZucman2019Context`, with
+  the data passed in rather than read from `SaezZucman2019DataBridge`. It uses core's `ModelContext` and
+  `Model` unchanged, with its own labels (`CountryLabels`) and instruments (`CountryCalculators`), and
+  includes only the instruments whose inputs the data provide. `revenueChangeShareOfIncome(counterfactual)`
+  reports a reform's revenue.
 - **Zero-income groups:** 150 of Gethin–Fisher's 176 countries (31 of the 36) have zero average income in
   P0–5, inherited from WID. A schedule change takes nothing from them, but a rate on no income is 0/0. The
   instrument must leave them at their current rate (0), and the UI should show them as having no income
