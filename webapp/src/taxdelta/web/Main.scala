@@ -3,7 +3,7 @@ package taxdelta.web
 import com.raquo.laminar.api.L.*
 import org.scalajs.dom
 
-/** Entry point. Routes: `#/figures` (default) and `#/simulator[?plan=…]`. */
+/** Entry point. Routes: `#/figures` (default), `#/simulator[?plan=…]` and `#/countries[?country=…&plan=…]`. */
 object Main:
 
   private def route(hash: String): (String, String) =
@@ -11,7 +11,7 @@ object Main:
     val (path, query) = h.indexOf('?') match
       case -1 => (h, "")
       case i  => (h.take(i), h.drop(i + 1))
-    (if path == "simulator" then "simulator" else "figures", query)
+    (if path == "simulator" || path == "countries" then path else "figures", query)
 
   def main(args: Array[String]): Unit =
     val page = Var(route(dom.window.location.hash))
@@ -35,7 +35,7 @@ object Main:
           div(cls := "brand",
             span(cls := "h1", styleAttr := "font-weight:650", "Tax Justice Simulator"),
             span(cls := "sub", "An open, live reimplementation of Saez & Zucman's taxjusticenow.org model (taxdelta engine)")),
-          navTag(cls := "tabs", tab("figures", "The 2020 plans"), tab("simulator", "Build your own")),
+          navTag(cls := "tabs", tab("figures", "The 2020 plans"), tab("simulator", "Build your own"), tab("countries", "Other countries")),
           button(cls := "theme-btn", aria.label := "Color theme",
             child.text <-- theme.signal.map {
               case "light" => "Light"
@@ -53,13 +53,22 @@ object Main:
       ),
       child <-- page.signal.map {
         case ("simulator", query) => SimulatorPage(query)
+        case ("countries", query) => CountriesPage(query)
         case _                    => FiguresPage()
       },
       div(cls := "footer",
-        p("Model and data: Emmanuel Saez and Gabriel Zucman, ",
-          i("The Triumph of Injustice"), " (2019) and the taxjusticenow.org simulator (January 2020 version), ",
-          "for 2018 US incomes and taxes. This is an independent, open-source reimplementation, running on the reworked taxdelta model, and is not affiliated with the authors. ",
-          "Static estimates unless noted; new public spending is not modeled.")
+        child <-- page.signal.map(_._1 == "countries").map {
+          case true =>
+            p("Model: the general (multi-country) taxdelta model, after Emmanuel Saez and Gabriel Zucman's taxjusticenow.org simulator. ",
+              "Data: Gethin and Fisher-Post, Global Government Redistribution (income and income tax by group), WID.world (income thresholds), ",
+              "and the OECD Tax Database (income tax schedules). An independent, open-source work in progress, not affiliated with these authors. ",
+              "Static estimates of the income tax alone.")
+          case false =>
+            p("Model and data: Emmanuel Saez and Gabriel Zucman, ",
+              i("The Triumph of Injustice"), " (2019) and the taxjusticenow.org simulator (January 2020 version), ",
+              "for 2018 US incomes and taxes. This is an independent, open-source reimplementation, running on the reworked taxdelta model, and is not affiliated with the authors. ",
+              "Static estimates unless noted; new public spending is not modeled.")
+        }
       )
     )
     renderOnDomContentLoaded(dom.document.getElementById("app"), app)

@@ -134,7 +134,8 @@ object general extends Module:
     object test extends ScalaJSTests with SharedTests
 
 /** Demo website for the reworked model: Scala.js + Laminar, static files in `webapp/static`.
- *  A port of the UI in saez-zucman-taxsim-scala, driving `core` through its model contexts.
+ *  A port of the UI in saez-zucman-taxsim-scala, driving `core` through its model contexts, plus a page
+ *  (`#/countries`) driving the general model (`general`) for the countries it has data for.
  *  `./mill webapp.site` assembles the site (optimized JS) in out/webapp/site.dest;
  *  `./mill webapp.devSite` does the same with fast (unoptimized) linking;
  *  `./mill webapp.standalone` writes a single self-contained HTML file;
@@ -143,7 +144,7 @@ object webapp extends ScalaJSModule:
   def scalaVersion = Versions.scala
   def scalaJSVersion = Versions.scalaJS
   def scalacOptions = Seq("-deprecation", "-feature", "-unchecked", "-Wunused:imports")
-  def moduleDeps = Seq(core.js)
+  def moduleDeps = Seq(core.js, general.js)
   def mvnDeps = Seq(mvn"com.raquo::laminar::${Versions.laminar}")
   def scalaJSUseMainModuleInitializer = true
 

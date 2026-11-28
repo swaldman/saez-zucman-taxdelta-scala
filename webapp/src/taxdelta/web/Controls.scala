@@ -35,7 +35,9 @@ object Controls:
   /** Editable bracket schedule: one row per bracket with a free-form threshold ("400k", "$2.5m",
    *  "1bn"), a rate slider, and add/remove buttons; plus a step-chart preview against current law.
    *  Thresholds can be anything: the engine interpolates each group's excess curve. */
-  def brackets(spec: LeverSpec, k: LeverKind.Brackets, sched: Signal[Schedule], current: Schedule, set: Schedule => Unit): HtmlElement =
+  def brackets(spec: LeverSpec, k: LeverKind.Brackets, sched: Signal[Schedule], current: Schedule, set: Schedule => Unit,
+               sym: String = "$"): HtmlElement =
+    def fmt(x: Double) = Format.amount(x, sym)
     var latest: Schedule = current
     val step = if k.maxRate <= 0.2 then 0.0025 else 0.005
 
@@ -52,13 +54,13 @@ object Controls:
         input(typ := "text", aria.label := s"${spec.label}: threshold of bracket ${i + 1}",
           cls <-- invalid.signal.map(b => if b then "invalid" else ""),
           disabled <-- rowSig.map(_ => i == 0),
-          value <-- rowSig.map { r => shown = r._1; Format.amount(r._1) },
-          onInput.mapToValue --> { s => invalid.set(Format.parseAmount(s).isEmpty) },
+          value <-- rowSig.map { r => shown = r._1; fmt(r._1) },
+          onInput.mapToValue --> { s => invalid.set(Format.parseAmount(s, sym).isEmpty) },
           inContext { el =>
             onChange.mapToValue --> { s =>
-              Format.parseAmount(s) match
+              Format.parseAmount(s, sym) match
                 case Some(t) if t != shown => update((ts, rs) => (ts.updated(i, t), rs))
-                case _                     => el.ref.value = Format.amount(shown) // invalid or unchanged: restore
+                case _                     => el.ref.value = fmt(shown) // invalid or unchanged: restore
               invalid.set(false)
             }
           }),
@@ -90,7 +92,7 @@ object Controls:
         }),
         button(cls := "btn", "Reset", disabled <-- sched.map(_ == current), onClick --> { _ => set(current) })
       ),
-      preview(sched, current, k.maxRate)
+      preview(sched, current, k.maxRate, fmt)
     )
 
   /** Sorts by threshold, merges duplicate thresholds (the later row wins), keeps a bracket at 0. */
@@ -103,7 +105,7 @@ object Controls:
     Schedule(withZero.map(_._1), withZero.map(_._2))
 
   /** Marginal-rate step chart on a log threshold axis: current law (gray) vs the edited schedule. */
-  private def preview(sched: Signal[Schedule], current: Schedule, maxRate: Double): HtmlElement =
+  private def preview(sched: Signal[Schedule], current: Schedule, maxRate: Double, fmt: Double => String): HtmlElement =
     val w = 320.0
     val h = 90.0
     div(cls := "preview",
@@ -124,7 +126,7 @@ object Controls:
             "M" + pts.mkString(" L")
           val labels = Seq(lo * 3, math.sqrt(lo * hi), hi / 3).map(t =>
             svg.text(svg.x := px(t).toString, svg.y := (h - 3).toString, svg.textAnchor := "middle",
-              svg.fill := "currentColor", svg.fontSize := "10", svg.opacity := "0.6", Format.amount(t)))
+              svg.fill := "currentColor", svg.fontSize := "10", svg.opacity := "0.6", fmt(t)))
           Seq(svg.path(svg.cls := "step-cur", svg.d := path(current)), svg.path(svg.cls := "step", svg.d := path(s))) ++ labels
         }
       ),

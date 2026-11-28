@@ -191,7 +191,7 @@ fieldset.section legend { font-weight: 620; font-size: 13px; color: var(--ink); 
 .lever-head { display: flex; justify-content: space-between; gap: 8px; font-size: 13px; }
 .lever-head .val { font-weight: 650; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .lever-head .val.changed { color: var(--accent-ink); }
-.lever .help { font-size: 11.5px; color: var(--muted); }
+.lever .help, .section > .help { font-size: 11.5px; color: var(--muted); }
 input[type="range"] { width: 100%; accent-color: var(--accent); margin: 4px 0 0; }
 .toggle { display: flex; gap: 8px; align-items: flex-start; font-size: 13px; cursor: pointer; }
 .toggle input { margin-top: 3px; accent-color: var(--accent); }

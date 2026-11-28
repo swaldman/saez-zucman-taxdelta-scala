@@ -30,26 +30,26 @@ object Format:
     val g = s.reverse.grouped(3).mkString(",").reverse
     if n < 0 then "−" + g else g
 
-  /** Money in billions: 284.4 → "$284bn"; 3692 → "$3.69tn". */
-  def bn(x: Double, signed: Boolean = false): String =
+  /** Money in billions: 284.4 → "$284bn"; 3692 → "$3.69tn". `sym` is the currency prefix ("$", "€", "SEK "). */
+  def bn(x: Double, signed: Boolean = false, sym: String = "$"): String =
     val sign = if x < 0 then "−" else if signed && x > 0 then "+" else ""
     val a = math.abs(x)
-    val body = if a >= 1000 then "$" + fixed(a / 1000, 2) + "tn" else "$" + withCommas(math.round(a)) + "bn"
+    val body = if a >= 1000 then sym + fixed(a / 1000, 2) + "tn" else sym + withCommas(math.round(a)) + "bn"
     sign + body
 
-  /** A dollar amount in compact form: 77000 → "$77k", 2.5e6 → "$2.5m", 1e9 → "$1bn". */
-  def amount(x: Double): String =
+  /** A money amount in compact form: 77000 → "$77k", 2.5e6 → "$2.5m", 1e9 → "$1bn". `sym` is the currency prefix. */
+  def amount(x: Double, sym: String = "$"): String =
     val a = math.abs(x)
     val s =
       if a >= 1e9 then trimZeros(fixed(a / 1e9, 2)) + "bn"
       else if a >= 1e6 then trimZeros(fixed(a / 1e6, 2)) + "m"
       else if a >= 1e3 then trimZeros(fixed(a / 1e3, 1)) + "k"
       else withCommas(math.round(a))
-    (if x < 0 then "−$" else "$") + s
+    (if x < 0 then "−" + sym else sym) + s
 
-  /** Parses "77k", "$2.5m", "1bn", "1,000,000", "3e6". */
-  def parseAmount(s: String): Option[Double] =
-    val t = s.trim.toLowerCase.replace("$", "").replace(",", "").replace(" ", "")
+  /** Parses "77k", "$2.5m", "1bn", "1,000,000", "3e6", optionally prefixed with the currency `sym` ("€40k"). */
+  def parseAmount(s: String, sym: String = "$"): Option[Double] =
+    val t = s.trim.toLowerCase.replace(sym.trim.toLowerCase, "").replace("$", "").replace(",", "").replace(" ", "")
     val (num, mult) =
       if t.endsWith("bn") then (t.dropRight(2), 1e9)
       else if t.endsWith("b") then (t.dropRight(1), 1e9)
