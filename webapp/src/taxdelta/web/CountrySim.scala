@@ -56,7 +56,7 @@ final class CountrySim private (val data: FixtureTaxdeltaData):
   val labels: IndexedSeq[String] = groups.indices.map(Format.groupLabel(groups, _))
   def groupSub(i: Int): String =
     val g = groups(i)
-    if g.income <= 0 then "No pretax income in this group" else s"Average pretax income ${Format.amount(g.income, currency)}"
+    if g.income <= 0 then "No pretax income in this group" else s"Average pretax income per head ${Format.amount(g.income, currency)}"
 
   val current: Policy = Policy(Map(Levers.pitSchedule -> LeverValue.Sched(currentSchedule)))
 

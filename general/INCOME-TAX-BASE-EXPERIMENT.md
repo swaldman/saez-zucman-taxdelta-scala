@@ -23,8 +23,10 @@ ways:
    corporate earnings, employer social contributions, imputed rents, pension accruals. Taxable income
    excludes these and subtracts allowances and deductions. It also includes realized capital gains, which
    national income doesn't.
-2. **The unit.** WID's series are per individual, with couples' income split equally (`999j`). Taxable income
-   belongs to a tax unit: an individual or a couple, depending on the country.
+2. **The unit.** WID's series used here (`999j`) are for adults with couples' income split equally, restated per
+   head of the whole population: each adult's income is multiplied by adults / population (about 0.77 in
+   France). Taxable income belongs to a tax unit, an individual or a couple depending on the country, at its own
+   income.
 3. **The ranking.** People ordered by pretax income are not in the same order by taxable income. Within a
    pretax group, taxable incomes vary.
 
@@ -76,7 +78,10 @@ tax. There are three simple transformations:
   group, and λ to total revenue.
 
 A consequence of stretching, for users of the bracket editor: a threshold of €344.7k with λ = 0.59 bites at
-pretax income of €344.7k / 0.59 ≈ €584k.
+pretax income of €344.7k / 0.59 ≈ €584k in the data's per-head units, which is about €761k of an adult's own
+(equal-split) income in France, where adults are 0.768 of the population. Under a pure stretch the per-head
+restatement is harmless, since it's just another scale factor that λ absorbs. But it would matter for an
+allowance in currency (shift+stretch) or for real taxable-income data, which are in adults' own incomes.
 
 ## The experiment
 

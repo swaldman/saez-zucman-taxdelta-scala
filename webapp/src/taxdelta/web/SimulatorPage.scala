@@ -155,7 +155,8 @@ object SimulatorPage:
         p(cls := "secondary",
           "Move the levers and watch the tax rate of every income group, and the revenue raised, update instantly. ",
           "Brackets can be set at any threshold: type amounts like 400k, $2.5m or 1bn. ",
-          "Use “Copy link” to share your plan.")
+          "Use “Copy link” to share your plan."),
+        App.szPopulationNote
       ),
       div(cls := "sim", panel, results)
     )

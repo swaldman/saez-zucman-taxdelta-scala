@@ -3,8 +3,9 @@
 The model in `core` (`SaezZucman2019Context` and its calculators) is bespoke for the US. We leave it
 largely as-is and use it as the reference. The general model (`taxdelta.general`, built from a
 `TaxdeltaData`) needs its own versions of the instruments, written to tolerate the general case.
-Data come from Gethin and Fisher-Post (GF) plus WID, all individuals with income split equally
-(`999j`), and a new US model is built from the same sources for comparability.
+Data come from Gethin and Fisher-Post (GF) plus WID, in WID's `999j` unit ("equal-split adults, all ages"):
+the distribution of adults 20+, couples' income split equally, restated per head of the whole population
+(each adult's income × adults / population). A new US model is built from the same sources for comparability.
 
 ## Instruments to generalize
 

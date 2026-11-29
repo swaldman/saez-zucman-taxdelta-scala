@@ -24,9 +24,7 @@ object FiguresPage:
           "as a share of pre-tax income, for every income group from the bottom to the 400 highest-income Americans. ",
           "Every curve on this page is computed live by the open-source engine from Saez and Zucman's 2018 data and model, ",
           "reproducing their January 2020 workbook."),
-        p(cls := "muted small",
-          "Adults with pre-tax income above half the minimum wage (about 90% of adults), incomes of couples split equally. ",
-          "Income groups are percentiles, with finer groups within the top 1%.")
+        App.szPopulationNote
       ),
       // This option scopes every chart on the page.
       div(cls := "card control-card",

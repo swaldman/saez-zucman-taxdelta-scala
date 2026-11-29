@@ -1,7 +1,24 @@
 package taxdelta.web
 
-/** Display-oriented helpers shared by both pages. */
+import com.raquo.laminar.api.L.*
+
+/** Display-oriented helpers shared by the pages. */
 object App:
+  /** Whom the Saez–Zucman model (the US pages) covers, and how its groups are formed. */
+  def szPopulationNote: HtmlElement =
+    p(cls := "muted small",
+      "Adults with pre-tax income above half the minimum wage (about 90% of adults), incomes of couples split equally. ",
+      "Income groups are percentiles, with finer groups within the top 1%.")
+
+  /** Whom the general model (the countries page) covers: a different population from the US pages. */
+  def generalPopulationNote: HtmlElement =
+    p(cls := "muted small",
+      "Adults (20 and over), with no one excluded for low income; incomes of couples split equally ",
+      "(WID's equal-split series, as used by Gethin and Fisher-Post). Incomes are stated per head of the whole population: ",
+      "each adult's income times the ratio of adults to population (about 0.77 in France), so groups count everyone and ",
+      "average income is national income per person. Rates are unaffected, but amounts shown are below adults' own incomes. ",
+      "Income groups are percentiles, with finer groups within the top 1%, up to the top 0.001%; there is no separate ",
+      "top-400 group. The US pages cover adults above half the minimum wage, at their own incomes, so rates are not directly comparable.")
   val groups: IndexedSeq[GroupInfo] = Sim.groups
   val xs: IndexedSeq[Double] = groups.indices.map(_.toDouble)
   val ticks: Seq[(Double, String)] = Format.groupTicks(groups)

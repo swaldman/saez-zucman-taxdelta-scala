@@ -78,8 +78,9 @@ object CountriesPage:
             current.schedule(Levers.pitSchedule), v => policy.update(_.set(Levers.pitSchedule, v)), sim.currency),
           div(cls := "help",
             s"Thresholds are in ${sim.name}'s currency at ${sim.year} prices. The schedule is applied to ",
-            Format.pct(sim.baseShare, 0), " of each person's pretax income: the share that makes the current schedule ",
-            "reproduce the income tax actually collected (it stands in for allowances, deductions and credits)."))
+            Format.pct(sim.baseShare, 0), " of each group's pretax income as shown here (per head; see the note above): ",
+            "the share that makes the current schedule reproduce the income tax actually collected ",
+            "(it stands in for allowances, deductions and credits)."))
       )
 
       val totals = outcome.map(o => Seq(
@@ -143,6 +144,7 @@ object CountriesPage:
           s"The general model, with data for ${CountrySim.countries.size} countries (${CountrySim.Year}): ",
           "rates by income group from Gethin & Fisher-Post's Global Government Redistribution data, schedules from the OECD Tax Database. ",
           "Pick a country, change its income tax brackets, and see who pays more."),
+        App.generalPopulationNote,
         div(cls := "panel-actions", label(forId := "country-select", "Country "), countrySelect)
       ),
       child <-- sims.map(body)
