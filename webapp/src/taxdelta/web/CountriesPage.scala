@@ -76,11 +76,20 @@ object CountriesPage:
         fieldSet(cls := "section", legend("Individual income tax"),
           Controls.brackets(scheduleSpec, LeverKind.Brackets(1.0), policy.signal.map(_.schedule(Levers.pitSchedule)),
             current.schedule(Levers.pitSchedule), v => policy.update(_.set(Levers.pitSchedule, v)), sim.currency),
-          div(cls := "help",
-            s"Thresholds are in ${sim.name}'s currency at ${sim.year} prices. The schedule is applied to ",
-            Format.pct(sim.baseShare, 0), " of each group's pretax income as shown here (per head; see the note above): ",
+          div(cls := "help", idAttr := "base-share-help",
+            s"Thresholds are in ${sim.name}'s currency at ${sim.year} prices. ",
+            sim.adultBaseShare match
+              case Some(ab) =>
+                s"The schedule is applied to ${Format.pct(ab, 0)} of each adult's own pretax income " +
+                s"(${Format.pct(sim.baseShare, 0)} of the per-head amounts shown here, since adults are " +
+                s"${Format.pct(sim.adultShare.get, 0)} of the population): "
+              case None =>
+                s"The schedule is applied to ${Format.pct(sim.baseShare, 0)} of each group's pretax income as shown here (per head; see the note above): ",
             "the share that makes the current schedule reproduce the income tax actually collected ",
-            "(it stands in for allowances, deductions and credits)."))
+            "(it stands in for allowances, deductions and credits).",
+            (for ab <- sim.adultBaseShare; t <- sim.currentSchedule.thresholds.find(_ > 0) yield
+              s" So the current threshold of ${Format.amount(t, sim.currency)} applies from an adult's own income of about " +
+              s"${Format.amount(t / ab, sim.currency)}.").getOrElse("")))
       )
 
       val totals = outcome.map(o => Seq(

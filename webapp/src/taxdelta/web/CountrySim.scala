@@ -35,8 +35,12 @@ final class CountrySim private (val data: FixtureTaxdeltaData):
   def year: Int = data.year
   val currency: String = CountrySim.currencySymbol(iso)
 
-  /** λ: the share of pretax income the schedule is applied to. */
+  /** λ: the share of pretax income (per head, as the data state it) the schedule is applied to. */
   val baseShare: Double = model.parametersDouble(IndividualIncomeTaxCalibratedBaseShareOfIncome)
+  /** Adults / population: incomes are per head of the population but describe adults (see `TaxdeltaData`). */
+  val adultShare: Option[Double] = data.adultShareOfPopulation
+  /** λ as a share of an adult's own pretax income, where the adult share is known. */
+  val adultBaseShare: Option[Double] = adultShare.map(_ * baseShare)
   val currentSchedule: Schedule = c.baselineIndividualIncomeTaxSchedule.get
 
   val groups: IndexedSeq[GroupInfo] =
@@ -56,7 +60,10 @@ final class CountrySim private (val data: FixtureTaxdeltaData):
   val labels: IndexedSeq[String] = groups.indices.map(Format.groupLabel(groups, _))
   def groupSub(i: Int): String =
     val g = groups(i)
-    if g.income <= 0 then "No pretax income in this group" else s"Average pretax income per head ${Format.amount(g.income, currency)}"
+    if g.income <= 0 then "No pretax income in this group"
+    else
+      val perHead = s"Average pretax income per head ${Format.amount(g.income, currency)}"
+      adultShare.fold(perHead)(a => s"$perHead (${Format.amount(g.income / a, currency)} per adult)")
 
   val current: Policy = Policy(Map(Levers.pitSchedule -> LeverValue.Sched(currentSchedule)))
 

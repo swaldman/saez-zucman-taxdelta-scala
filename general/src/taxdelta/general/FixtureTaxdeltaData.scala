@@ -27,6 +27,7 @@ final class FixtureTaxdeltaData( yf : YearFixtures, cf : CountryFixtures ) exten
   val defl        : Double  = yf.countries.double(c, "defl")
   val xppp_us     : Double  = yf.countries.double(c, "xppp_us")
   val population  : Long    = yf.countries.double(c, "population").toLong
+  override val adultShareOfPopulation : Option[Double] = yf.countries.doubleOption(c, "adultShare")
   val quality     : Quality = Quality.valueOf(yf.countries.string(c, "quality"))
 
   /** Gethin–Fisher's total pretax income over WID's national income: a check on the currency conversion. */

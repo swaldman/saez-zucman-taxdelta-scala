@@ -25,6 +25,12 @@ trait TaxdeltaData:
 
   def quality : TaxdeltaData.Quality
 
+  /** Where incomes are stated per head of the whole population, though they describe adults (WID's `999j`, as in
+   *  the fixtures): adults / population, the factor each adult's own income was multiplied by. So an adult's own
+   *  income is the per-head amount / adultShare, and a base share λ of per-head income is λ · adultShare of an
+   *  adult's own income. None where incomes are already adults' own, or the share is unknown. */
+  def adultShareOfPopulation : Option[Double] = None
+
   // notes on sources, ambiguities and missing data, for users to examine
   def notes : IndexedSeq[TaxdeltaData.Note] = IndexedSeq.empty
 

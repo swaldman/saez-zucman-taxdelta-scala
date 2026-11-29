@@ -66,6 +66,12 @@ class FixtureTaxdeltaDataTest extends munit.FunSuite:
       // the target is the size-weighted total of the per-group rates (up to rounding sizes to whole people)
       assertEqualsDouble(observed, target, 1e-4 * math.max(target, 1e-3), d.iso)
 
+  test("adult shares: present and plausible (incomes are per head of the population, describing adults)"):
+    for d <- all.values do
+      val a = d.adultShareOfPopulation
+      assert(a.exists(x => x > 0.5 && x < 0.95), s"${d.iso}: $a")
+    assertEqualsDouble(all("FR").adultShareOfPopulation.get, 0.7675, 1e-4)
+
   test("calibrated base shares are plausible"):
     for d <- all.values do
       val l = d.paramIndividualIncomeTaxCalibratedBaseShareOfIncome.get
