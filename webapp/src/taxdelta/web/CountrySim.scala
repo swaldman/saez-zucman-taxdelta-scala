@@ -35,11 +35,11 @@ final class CountrySim private (val data: FixtureTaxdeltaData):
   def year: Int = data.year
   val currency: String = CountrySim.currencySymbol(iso)
 
-  /** λ: the share of pretax income (per head, as the data state it) the schedule is applied to. */
+  /** λ: the share of pretax national income (per head, as the data state it) the schedule is applied to. */
   val baseShare: Double = model.parametersDouble(IndividualIncomeTaxCalibratedBaseShareOfIncome)
   /** Adults / population: incomes are per head of the population but describe adults (see `TaxdeltaData`). */
   val adultShare: Option[Double] = data.adultShareOfPopulation
-  /** λ as a share of an adult's own pretax income, where the adult share is known. */
+  /** λ as a share of an adult's own pretax national income, where the adult share is known. */
   val adultBaseShare: Option[Double] = adultShare.map(_ * baseShare)
   val currentSchedule: Schedule = c.baselineIndividualIncomeTaxSchedule.get
 
@@ -60,10 +60,10 @@ final class CountrySim private (val data: FixtureTaxdeltaData):
   val labels: IndexedSeq[String] = groups.indices.map(Format.groupLabel(groups, _))
   def groupSub(i: Int): String =
     val g = groups(i)
-    if g.income <= 0 then "No pretax income in this group"
+    if g.income <= 0 then "No income in this group"
     else
-      val perHead = s"Average pretax income per head ${Format.amount(g.income, currency)}"
-      adultShare.fold(perHead)(a => s"$perHead (${Format.amount(g.income / a, currency)} per adult)")
+      adultShare.fold(s"Average pretax national income ${Format.amount(g.income, currency)} (per head of population)")(a =>
+        s"Average pretax national income ${Format.amount(g.income / a, currency)} per adult")
 
   val current: Policy = Policy(Map(Levers.pitSchedule -> LeverValue.Sched(currentSchedule)))
 
@@ -72,7 +72,9 @@ final class CountrySim private (val data: FixtureTaxdeltaData):
     def plan(s: Schedule) = Policy(Map(Levers.pitSchedule -> LeverValue.Sched(s)))
     Seq(
       ("current", "Current law", current),
-      ("top60", "60% top rate above 10× average income", plan(currentSchedule.withMinimumRateAbove(10 * averageIncome, 0.6))),
+      // Thresholds apply to taxable income, λ × the per-head pretax income of the data, so 10× average pretax income
+      // (per head, or per adult: the adult share cancels) is a taxable threshold of λ × 10 × the per-head average.
+      ("top60", "60% top rate above 10× average income", plan(currentSchedule.withMinimumRateAbove(baseShare * 10 * averageIncome, 0.6))),
       ("plus1", "Every rate up 1 point", plan(currentSchedule.withRates(currentSchedule.rates.map(r => math.min(1.0, r + 0.01))))),
     )
 

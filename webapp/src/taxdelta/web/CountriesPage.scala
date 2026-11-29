@@ -77,18 +77,17 @@ object CountriesPage:
           Controls.brackets(scheduleSpec, LeverKind.Brackets(1.0), policy.signal.map(_.schedule(Levers.pitSchedule)),
             current.schedule(Levers.pitSchedule), v => policy.update(_.set(Levers.pitSchedule, v)), sim.currency),
           div(cls := "help", idAttr := "base-share-help",
-            s"Thresholds are in ${sim.name}'s currency at ${sim.year} prices. ",
+            s"Thresholds are the law's, in ${sim.name}'s currency at ${sim.year} prices, and apply to taxable income. ",
             sim.adultBaseShare match
               case Some(ab) =>
-                s"The schedule is applied to ${Format.pct(ab, 0)} of each adult's own pretax income " +
-                s"(${Format.pct(sim.baseShare, 0)} of the per-head amounts shown here, since adults are " +
-                s"${Format.pct(sim.adultShare.get, 0)} of the population): "
+                s"The model takes an adult's taxable income to be ${Format.pct(ab, 0)} of their own pretax national income: "
               case None =>
-                s"The schedule is applied to ${Format.pct(sim.baseShare, 0)} of each group's pretax income as shown here (per head; see the note above): ",
-            "the share that makes the current schedule reproduce the income tax actually collected ",
-            "(it stands in for allowances, deductions and credits).",
+                s"The model takes taxable income to be ${Format.pct(sim.baseShare, 0)} of pretax national income: ",
+            "the share at which the current schedule reproduces the income tax actually collected. ",
+            "It stands in for everything between the two: income that is never taxable (retained corporate profits, ",
+            "employer contributions, imputed rent), income taxed separately or at lower rates, allowances, deductions, credits and evasion.",
             (for ab <- sim.adultBaseShare; t <- sim.currentSchedule.thresholds.find(_ > 0) yield
-              s" So the current threshold of ${Format.amount(t, sim.currency)} applies from an adult's own income of about " +
+              s" So the ${Format.amount(t, sim.currency)} threshold applies from a pretax national income of about " +
               s"${Format.amount(t / ab, sim.currency)}.").getOrElse("")))
       )
 
@@ -121,14 +120,14 @@ object CountriesPage:
         div(cls := "card",
           div(cls := "card-head", div(cls := "titles",
             h2(s"Income tax rate by income group: ${sim.name}"),
-            p("Individual income tax as a share of pretax income: current law vs your plan. Hover or use ←/→ for details.",
-              if noIncome > 0 then s" The bottom $noIncome groups have no pretax income in the data, so have no rate." else ""))),
+            p("Individual income tax as a share of pretax national income: current law vs your plan. Hover or use ←/→ for details.",
+              if noIncome > 0 then s" The bottom $noIncome groups have no income in the data, so have no rate." else ""))),
           Charts.legend(totals),
           Charts.lineChart(sim.xs, totals, sim.ticks, sim.labels, sim.groupSub, ariaLabel = s"Income tax rate by income group in ${sim.name}, current law vs your plan"),
           Charts.dataTable(sim.labels, totals)
         ),
         div(cls := "card",
-          div(cls := "card-head", div(cls := "titles", h2("Change in tax rate"), p("Your plan minus current law, in percentage points of pretax income."))),
+          div(cls := "card-head", div(cls := "titles", h2("Change in tax rate"), p("Your plan minus current law, in percentage points of pretax national income."))),
           Charts.lineChart(sim.xs, change, sim.ticks, sim.labels, sim.groupSub, height = 220,
             yFormat = Format.pct(_, 1), tipFormat = Format.signedPct(_, 2), ariaLabel = "Change in income tax rate by income group"),
           Charts.dataTable(sim.labels, change, fmt = Format.signedPct(_, 2))
