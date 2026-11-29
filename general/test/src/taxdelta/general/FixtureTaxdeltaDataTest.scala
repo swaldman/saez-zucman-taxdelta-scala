@@ -39,12 +39,16 @@ class FixtureTaxdeltaDataTest extends munit.FunSuite:
       val total = gs.map(_.size.toLong).sum
       assertEqualsDouble(total.toDouble / d.population, 1.0, 0.001, d.iso)
 
-  test("group excess curves: exact below the group, zero above it, never increasing"):
+  /** Per-head amounts to adults' own incomes, the units of the excess curves and of rates' denominators. */
+  def toAdult( d : FixtureTaxdeltaData ) : Double = 1.0 / d.adultShareOfPopulation.get
+
+  test("group excess curves (in adults' own incomes): exact below the group, zero above it, never increasing"):
     for d <- all.values; (g, curve) <- d.dataIncomeExcessCurve.get do
-      assertEqualsDouble(curve.excessFromThreshold(g.minIncome), g.averageIncome - g.minIncome, 1e-6 * (1 + g.averageIncome))
-      assertEqualsDouble(curve.excessFromThreshold(g.minIncome - 1000), g.averageIncome - g.minIncome + 1000, 1e-6 * (1 + g.averageIncome))
-      val hi = if g.isInstanceOf[TopGroup] then g.averageIncome * 100 else g.averageIncome * 2 + 1
-      val ts = (0 to 50).map(k => g.minIncome + (hi - g.minIncome) * k / 50)
+      val (m, a) = (toAdult(d) * g.minIncome, toAdult(d) * g.averageIncome)
+      assertEqualsDouble(curve.excessFromThreshold(m), a - m, 1e-6 * (1 + a))
+      assertEqualsDouble(curve.excessFromThreshold(m - 1000), a - m + 1000, 1e-6 * (1 + a))
+      val hi = if g.isInstanceOf[TopGroup] then a * 100 else a * 2 + 1
+      val ts = (0 to 50).map(k => m + (hi - m) * k / 50)
       val xs = ts.map(curve.excessFromThreshold)
       assert(xs.forall(_ >= -1e-9), s"${d.iso} $g: negative excess")
       assert(xs.zip(xs.tail).forall((a, b) => b <= a + 1e-6), s"${d.iso} $g: excess increases")
@@ -55,7 +59,7 @@ class FixtureTaxdeltaDataTest extends munit.FunSuite:
     val sched  = d.baselineIndividualIncomeTaxSchedule.get
     val curves = d.dataIncomeExcessCurve.get
     val gs = d.groupSeq
-    gs.map(g => g.size * sched.averageTax(ScaledExcessCurve(curves(g), lambda))).sum / gs.map(g => g.size * g.averageIncome).sum
+    gs.map(g => g.size * sched.averageTax(ScaledExcessCurve(curves(g), lambda))).sum / gs.map(g => g.size * toAdult(d) * g.averageIncome).sum
 
   test("calibration: the current schedule on the calibrated base reproduces Gethin–Fisher's income tax total"):
     for d <- all.values do
@@ -96,7 +100,8 @@ class FixtureTaxdeltaDataTest extends munit.FunSuite:
       val curve = ScaledExcessCurve(d.dataIncomeExcessCurve.get(g), lambda)
       val change = proposed.averageTax(curve) - cur.averageTax(curve)
       if g.averageIncome <= 0 then assertEqualsDouble(change, 0.0, 1e-12)
-      val delta = if g.averageIncome > 0 then change / g.averageIncome else 0.0
+      val adultIncome = toAdult(d) * g.averageIncome
+      val delta = if g.averageIncome > 0 then change / adultIncome else 0.0
       val rate = math.max(d.dataEffectiveIncomeTaxShareOfIncome.get(g) + delta, 0)
-      if g.averageIncome < 400_000 then assertEqualsDouble(delta, 0.0, 1e-12)
+      if adultIncome < 400_000 then assertEqualsDouble(delta, 0.0, 1e-12)
       else assert(delta >= 0 && rate >= d.dataEffectiveIncomeTaxShareOfIncome.get(g))

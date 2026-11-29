@@ -78,17 +78,16 @@ object CountriesPage:
             current.schedule(Levers.pitSchedule), v => policy.update(_.set(Levers.pitSchedule, v)), sim.currency),
           div(cls := "help", idAttr := "base-share-help",
             s"Thresholds are the law's, in ${sim.name}'s currency at ${sim.year} prices, and apply to taxable income. ",
-            sim.adultBaseShare match
-              case Some(ab) =>
-                s"The model takes an adult's taxable income to be ${Format.pct(ab, 0)} of their own pretax national income: "
-              case None =>
-                s"The model takes taxable income to be ${Format.pct(sim.baseShare, 0)} of pretax national income: ",
+            if sim.perAdult then
+              s"The model takes an adult's taxable income to be ${Format.pct(sim.baseShare, 0)} of their own pretax national income: "
+            else
+              s"The model takes taxable income to be ${Format.pct(sim.baseShare, 0)} of pretax national income: ",
             "the share at which the current schedule reproduces the income tax actually collected. ",
             "It stands in for everything between the two: income that is never taxable (retained corporate profits, ",
             "employer contributions, imputed rent), income taxed separately or at lower rates, allowances, deductions, credits and evasion.",
-            (for ab <- sim.adultBaseShare; t <- sim.currentSchedule.thresholds.find(_ > 0) yield
+            (for t <- sim.currentSchedule.thresholds.find(_ > 0) if sim.perAdult yield
               s" So the ${Format.amount(t, sim.currency)} threshold applies from a pretax national income of about " +
-              s"${Format.amount(t / ab, sim.currency)}.").getOrElse("")))
+              s"${Format.amount(t / sim.baseShare, sim.currency)}.").getOrElse("")))
       )
 
       val totals = outcome.map(o => Seq(

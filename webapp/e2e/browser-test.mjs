@@ -201,8 +201,8 @@ try {
     const t0 = await evalJs(`__rows('Income tax brackets').map(r => r.querySelector('input[type=text]').value)`);
     check("countries: France's thresholds are shown in euros", t0.length >= 2 && t0.every((t) => t.startsWith("€")), t0);
     const help = await evalJs(`document.getElementById('base-share-help').textContent`);
-    check("countries: the base share is given for an adult's own income (France: 59% × 0.77 ≈ 45%)",
-      help.includes("45% of their own pretax national income") && help.includes("applies from a pretax national income of about €24.9k"), help);
+    check("countries: the base share is given for an adult's own income (France: λ = 55%; €11.3k applies from €20.7k)",
+      help.includes("55% of their own pretax national income") && help.includes("applies from a pretax national income of about €20.7k"), help);
   });
   await step("countries: a 60% top-rate plan raises revenue, only at the top", async () => {
     await pickSelect(".panel select", "top60"); await settle();

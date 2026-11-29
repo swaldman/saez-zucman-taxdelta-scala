@@ -66,12 +66,19 @@ final class FixtureTaxdeltaData( yf : YearFixtures, cf : CountryFixtures ) exten
   val dataEffectiveIncomeTaxShareOfIncome : Option[Map[Group, Double]] =
     Some(groupSeq.indices.map(i => groupSeq(i) -> g.double(i, "effectiveIncomeTaxShareOfIncome")).toMap)
 
-  /** Pretax income, unscaled; apply the calibrated base share with `ScaledExcessCurve`. */
+  /** Per-head amounts to adults' own incomes (see `adultShareOfPopulation`): the factor `gen_iit_base.py` also uses. */
+  private val toAdult : Double = adultShareOfPopulation.fold(1.0)(1.0 / _)
+
+  /** Rates are shares of, and excess curves describe, an adult's own income. */
+  override val averageIncomeRebaseFactor : Option[Group => Double] = Some(_ => toAdult)
+
+  /** Pretax national income in adults' own incomes, unscaled by λ; apply the calibrated base share with
+   *  `ScaledExcessCurve`. */
   val dataIncomeExcessCurve : Option[Map[Group, ExcessCurve]] =
     Some(groupSeq.indices.map: i =>
       val gr = groupSeq(i)
-      val upper = if i + 1 < n then Some(groupSeq(i + 1).minIncome) else None
-      gr -> (GroupExcessCurve(gr.minIncome, upper, gr.averageIncome) : ExcessCurve)
+      val upper = if i + 1 < n then Some(toAdult * groupSeq(i + 1).minIncome) else None
+      gr -> (GroupExcessCurve(toAdult * gr.minIncome, upper, toAdult * gr.averageIncome) : ExcessCurve)
     .toMap)
 
   // ---- notes ---------------------------------------------------------------------------------------------

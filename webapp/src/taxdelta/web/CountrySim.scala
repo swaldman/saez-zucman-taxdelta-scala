@@ -35,14 +35,14 @@ final class CountrySim private (val data: FixtureTaxdeltaData):
   def year: Int = data.year
   val currency: String = CountrySim.currencySymbol(iso)
 
-  /** λ: the share of pretax national income (per head, as the data state it) the schedule is applied to. */
+  /** λ: the share of an adult's own pretax national income the schedule is applied to. */
   val baseShare: Double = model.parametersDouble(IndividualIncomeTaxCalibratedBaseShareOfIncome)
-  /** Adults / population: incomes are per head of the population but describe adults (see `TaxdeltaData`). */
-  val adultShare: Option[Double] = data.adultShareOfPopulation
-  /** λ as a share of an adult's own pretax national income, where the adult share is known. */
-  val adultBaseShare: Option[Double] = adultShare.map(_ * baseShare)
+  /** Whether group incomes are known in adults' own incomes (the data's per-head amounts and the adult share). */
+  val perAdult: Boolean = data.adultShareOfPopulation.isDefined
   val currentSchedule: Schedule = c.baselineIndividualIncomeTaxSchedule.get
 
+  /** `pretaxIncome` is the data's per-head average (it sums to national income); `income` is an adult's own
+   *  (the model's rebased average income), the income rates are shares of and schedules apply to. */
   val groups: IndexedSeq[GroupInfo] =
     val total = gs.map(_.size.toDouble).sum
     gs.map {
@@ -52,8 +52,10 @@ final class CountrySim private (val data: FixtureTaxdeltaData):
         val p = math.round((1 - tg.size / total) * 100 * 1000) / 1000.0
         GroupInfo(p, "", tg.size, tg.averageIncome, model.rebasedAverageIncome(tg))
     }
-  val totalIncome: Double = groups.map(g => g.adults * g.income).sum
-  val averageIncome: Double = totalIncome / groups.map(_.adults).sum
+  /** National income in currency (sizes count everyone; per-head averages). */
+  val totalIncome: Double = groups.map(g => g.adults * g.pretaxIncome).sum
+  /** Average of an adult's own income. */
+  val averageIncome: Double = groups.map(g => g.adults * g.income).sum / groups.map(_.adults).sum
 
   val xs: IndexedSeq[Double] = groups.indices.map(_.toDouble)
   val ticks: Seq[(Double, String)] = Format.groupTicks(groups)
@@ -62,8 +64,8 @@ final class CountrySim private (val data: FixtureTaxdeltaData):
     val g = groups(i)
     if g.income <= 0 then "No income in this group"
     else
-      adultShare.fold(s"Average pretax national income ${Format.amount(g.income, currency)} (per head of population)")(a =>
-        s"Average pretax national income ${Format.amount(g.income / a, currency)} per adult")
+      if perAdult then s"Average pretax national income ${Format.amount(g.income, currency)} per adult"
+      else s"Average pretax national income ${Format.amount(g.income, currency)} (per head of population)"
 
   val current: Policy = Policy(Map(Levers.pitSchedule -> LeverValue.Sched(currentSchedule)))
 
@@ -72,8 +74,8 @@ final class CountrySim private (val data: FixtureTaxdeltaData):
     def plan(s: Schedule) = Policy(Map(Levers.pitSchedule -> LeverValue.Sched(s)))
     Seq(
       ("current", "Current law", current),
-      // Thresholds apply to taxable income, λ × the per-head pretax income of the data, so 10× average pretax income
-      // (per head, or per adult: the adult share cancels) is a taxable threshold of λ × 10 × the per-head average.
+      // Thresholds apply to taxable income, λ × an adult's own income, so 10× the average adult's income is a
+      // taxable threshold of λ × 10 × that average.
       ("top60", "60% top rate above 10× average income", plan(currentSchedule.withMinimumRateAbove(baseShare * 10 * averageIncome, 0.6))),
       ("plus1", "Every rate up 1 point", plan(currentSchedule.withRates(currentSchedule.rates.map(r => math.min(1.0, r + 0.01))))),
     )

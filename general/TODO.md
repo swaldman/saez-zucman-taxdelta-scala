@@ -110,6 +110,11 @@ the distribution of adults 20+, couples' income split equally, restated per head
 - **Instrument:** rate(g) = max(current(g) + [S_new(g) − S_cur(g)] / y(g), 0), where S(g) is
   `schedule.averageTax(ScaledExcessCurve(dataIncomeExcessCurve(g), λ))` and λ is
   `paramIndividualIncomeTaxCalibratedBaseShareOfIncome`. No crowd-out yet.
+- **Units:** schedules apply to adults' own incomes, but the fixtures' group incomes are per head of the whole
+  population (WID `999j`: × adults / population). So the excess curves and y(g), the rebased average income, are
+  in adults' own incomes: per-head amounts / `adultShareOfPopulation` (`averageIncomeRebaseFactor`). λ is the
+  share of an adult's own income. Group sizes and per-head averages are unchanged, so currency totals still add
+  up to national income.
 - **Context:** `CountryContext(data : TaxdeltaData)` is the analog of core's `SaezZucman2019Context`, with
   the data passed in rather than read from `SaezZucman2019DataBridge`. It uses core's `ModelContext` and
   `Model` unchanged, with its own labels (`CountryLabels`) and instruments (`CountryCalculators`), and
@@ -124,4 +129,5 @@ the distribution of adults 20+, couples' income split equally, restated per head
   rather than a 0% rate.
 - **Keep in step:** `GroupExcessCurve` and `gen_iit_base.py` must build group excess curves identically, or λ
   stops reproducing observed revenue. The test "calibration: …" checks this.
-- **Revenue:** report the change in revenue as a share of national income: Σ size·ΔS / Σ size·y.
+- **Revenue:** report the change in revenue as a share of national income: Σ size·ΔS / Σ size·y (with ΔS
+  and y both in adults' own incomes, or both per head: the ratio is the same).

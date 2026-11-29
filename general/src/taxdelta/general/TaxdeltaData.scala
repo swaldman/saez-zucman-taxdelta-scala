@@ -25,16 +25,20 @@ trait TaxdeltaData:
 
   def quality : TaxdeltaData.Quality
 
-  /** Where incomes are stated per head of the whole population, though they describe adults (WID's `999j`, as in
-   *  the fixtures): adults / population, the factor each adult's own income was multiplied by. So an adult's own
-   *  income is the per-head amount / adultShare, and a base share λ of per-head income is λ · adultShare of an
-   *  adult's own income. None where incomes are already adults' own, or the share is unknown. */
+  /** Where group incomes are stated per head of the whole population, though they describe adults (WID's `999j`,
+   *  as in the fixtures): adults / population, the factor each adult's own income was multiplied by. So an adult's
+   *  own income is the per-head amount / adultShare. None where incomes are already adults' own, or the share is
+   *  unknown. Statutory schedules apply to adults' own incomes, so such data should also set
+   *  `averageIncomeRebaseFactor` to 1 / adultShare and state excess curves in adults' own incomes. */
   def adultShareOfPopulation : Option[Double] = None
 
   // notes on sources, ambiguities and missing data, for users to examine
   def notes : IndexedSeq[TaxdeltaData.Note] = IndexedSeq.empty
 
-  // for the general models, there's usually no need to rebase
+  /** Converts a group's average income (`Group.averageIncome`) to the income that rates are shares of and that
+   *  excess curves describe: in the general model, an adult's own income. 1 where group incomes are already
+   *  adults' own; 1 / adultShareOfPopulation where they are per head (see there). Group sizes and per-head
+   *  averages stay as they are, so totals in currency still add up to national income. */
   def averageIncomeRebaseFactor : Option[Group => Double] = Some(_ => 1.0d)
  
   // soon, but not yet
@@ -81,10 +85,11 @@ trait TaxdeltaData:
   // def paramCorporateTaxCurrentStateReceipts                             : Option[Double]
   // def baselineCloselyHeldCorpTaxRetainedEarningsAtOrdinaryRates         : Option[Boolean]
 
-  // Fraction of each individual's pretax national income treated as income-tax base: incomes are scaled by
+  // Fraction of each adult's own pretax national income treated as income-tax base: incomes are scaled by
   // this factor before applying the schedule. Calibrated so the current schedule reproduces the observed
-  // individual income tax total (Gethin–Fisher tax_dir_pit); it absorbs allowances, deductions, credits,
-  // preferential rates and filing-unit effects, so it is not a measured taxable-income share.
+  // individual income tax total (Gethin–Fisher tax_dir_pit); it absorbs income that is never taxable,
+  // preferential rates, allowances, deductions, credits and filing-unit effects, so it is not a measured
+  // taxable-income share.
   def paramIndividualIncomeTaxCalibratedBaseShareOfIncome               : Option[Double]
 
   def baselineIndividualIncomeTaxSchedule                               : Option[Schedule]

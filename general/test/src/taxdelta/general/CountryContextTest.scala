@@ -46,13 +46,14 @@ class CountryContextTest extends munit.FunSuite:
       val reform = topRateReform(c)
       val cut = topThreshold(c)
       val lambda = d.paramIndividualIncomeTaxCalibratedBaseShareOfIncome.get
+      val toAdult = 1.0 / d.adultShareOfPopulation.get // curves are in adults' own incomes
       val run = c.mainModel.run(c.withIndividualIncomeTaxSchedule(reform))(c.IndividualIncomeTax)
       for (g, r) <- run do
         assert(r.deltaTaxRate >= -1e-12, s"${d.iso} $g: rate fell")
         if g.averageIncome <= 0 then assertEquals(r.deltaTaxRate, 0.0, s"${d.iso} $g")
         // a group whose whole (scaled) income lies below the new bracket pays no more
         val upper = c.data.groups.toIndexedSeq.dropWhile(_ != g).drop(1).headOption.map(_.minIncome)
-        if upper.exists(_ * lambda <= cut) then
+        if upper.exists(_ * toAdult * lambda <= cut) then
           assertEqualsDouble(r.deltaTaxRate, 0.0, 1e-12, s"${d.iso} $g: below the new bracket")
       assert(c.revenueChangeShareOfIncome(c.withIndividualIncomeTaxSchedule(reform)) > 0, d.iso)
 
@@ -66,7 +67,7 @@ class CountryContextTest extends munit.FunSuite:
     val direct = gs.map: g =>
       val base = ScaledExcessCurve(d.dataIncomeExcessCurve.get(g), lambda)
       g.size * (reform.averageTax(base) - cur.averageTax(base))
-    .sum / gs.map(_.totalIncome).sum
+    .sum / gs.map(g => g.size * g.averageIncome / d.adultShareOfPopulation.get).sum
     val viaModel = c.revenueChangeShareOfIncome(c.withIndividualIncomeTaxSchedule(reform))
     assert(direct > 0)
     // equal unless the floor at zero binds somewhere, which it can't when rates only rise

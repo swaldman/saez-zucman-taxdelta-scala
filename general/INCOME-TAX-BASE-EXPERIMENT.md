@@ -77,11 +77,18 @@ tax. There are three simple transformations:
   work), and λ for proportional deductions and everything else. A can be fitted to the observed rates by
   group, and λ to total revenue.
 
-A consequence of stretching, for users of the bracket editor: a threshold of €344.7k with λ = 0.59 bites at
-pretax income of €344.7k / 0.59 ≈ €584k in the data's per-head units, which is about €761k of an adult's own
-(equal-split) income in France, where adults are 0.768 of the population. Under a pure stretch the per-head
-restatement is harmless, since it's just another scale factor that λ absorbs. But it would matter for an
-allowance in currency (shift+stretch) or for real taxable-income data, which are in adults' own incomes.
+A consequence of stretching, for users of the bracket editor: in France, with λ = 0.547, the threshold of
+€245.5k in the "60% above 10× average income" plan bites at an adult's own pretax national income of
+€245.5k / 0.547 ≈ €449k, ten times the average adult's.
+
+**Units matter.** The general model's group incomes are per head of the whole population (WID's `999j`:
+each adult's own income times adults / population, 0.768 in France). Statutory thresholds are in adults' own
+incomes, so the schedule must be applied to adults' own incomes, the per-head amounts divided by the adult
+share. An earlier version applied it to the per-head amounts directly, which put everyone too low in the
+brackets. Recalibrating λ fixed total revenue but not where reforms bite: it overstated bottom-bracket reforms by
+up to about 30% and understated top-rate reforms by up to about 20%. That version also claimed, wrongly, that
+the per-head restatement was harmless under a pure stretch. It isn't, because tax isn't proportional to
+income. (The US experiment below is unaffected: Saez–Zucman's data are in adults' own incomes.)
 
 ## The experiment
 
