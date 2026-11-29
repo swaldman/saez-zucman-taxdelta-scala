@@ -131,3 +131,35 @@ the distribution of adults 20+, couples' income split equally, restated per head
   stops reproducing observed revenue. The test "calibration: …" checks this.
 - **Revenue:** report the change in revenue as a share of national income: Σ size·ΔS / Σ size·y (with ΔS
   and y both in adults' own incomes, or both per head: the ratio is the same).
+
+## Ask Gethin and Fisher-Post for intermediate data (not yet)
+
+First read their methodology appendix closely, so that the request asks only for what isn't documented
+there. Then draft it. Asks, in priority order:
+
+1. **The taxable base by group**: whatever they applied the schedules to (taxable income, or fiscal income
+   less allowances), with each group's threshold and average. Also the tax unit (individual or couple) by
+   country, and the spread of the base within groups, or micro-level data if they have it. A single λ can't
+   capture how the gap between pretax and taxable income varies across the distribution
+   (`INCOME-TAX-BASE-EXPERIMENT.md`). The experiment's undershoot in P99–99.9 is suspected, not verified, to
+   come from treating each group as having about the same income.
+2. **Income composition by group**: wages, self-employment income, pensions, interest, dividends and realized
+   gains. The capital income carve-out needs these. They matter especially for dual income taxes (the Nordic
+   countries) and for preferential rates on dividends and gains.
+3. **The vintage of each profile** (law year and income-data year), and why the group totals differ from their
+   macro file (`taxa_pinc_pers`) and from OECD revenue. In the current data, the income tax rates by group for
+   34 of our 36 countries are unchanged since 2018, and the group totals are often 15–50% off 2023 revenue.
+   Until this is resolved, either rescale to OECD 2023 revenue with a note, or at least note it per country.
+4. **The schedules and parameters they used**, by country and year: brackets, allowances, credits and
+   preferential rates.
+
+Also worth asking:
+- whether income tax by group includes local taxes (municipal, cantonal, state);
+- how refundable credits and negative income tax are treated;
+- adults and children by group (we now assume children are spread evenly across groups);
+- bases for later instruments:
+  - consumption by group, and their VAT incidence assumptions;
+  - social contribution bases, with ceilings and the employee/employer split;
+  - wealth by group;
+  - ownership of corporate equity by group;
+- where each country's figures come from: tax records, surveys or imputation.
