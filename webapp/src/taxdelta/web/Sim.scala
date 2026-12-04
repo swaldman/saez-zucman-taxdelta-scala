@@ -2,12 +2,6 @@ package taxdelta.web
 
 import taxdelta.model.*
 
-/** Display information about one income group, in model order (127 percentile groups, then the top 400).
- *  @param percentile    lower bound of the g-percentile; 400 for the top group (shown as "Top 400")
- *  @param pretaxIncome  average pre-tax national income, the ranking variable (`avg`)
- *  @param income        the rate denominator: pre-tax income plus pure capital gains (the model's rebased income) */
-final case class GroupInfo(percentile: Double, label: String, adults: Double, pretaxIncome: Double, income: Double)
-
 /** Effective tax rates by instrument and group, current law vs a plan, with the workbook's revenue conversions. */
 final case class Outcome(ids: IndexedSeq[String], baseline: Map[String, IndexedSeq[Double]], proposed: Map[String, IndexedSeq[Double]]):
   private def n = Sim.groups.map(_.adults)

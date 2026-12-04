@@ -133,45 +133,59 @@ object general extends Module:
     override def generatedSources = Task( super.generatedSources() :+ generateFixtures() )
     object test extends ScalaJSTests with SharedTests
 
-/** Demo website for the reworked model: Scala.js + Laminar, static files in `webapp/static`.
- *  A port of the UI in saez-zucman-taxsim-scala, driving `core` through its model contexts, plus a page
- *  (`#/countries`) driving the general model (`general`) for the countries it has data for.
- *  `./mill webapp.site` assembles the site (optimized JS) in out/webapp/site.dest;
- *  `./mill webapp.devSite` does the same with fast (unoptimized) linking;
- *  `./mill webapp.standalone` writes a single self-contained HTML file;
- *  `./mill webapp.browserTest` runs the end-to-end browser checks (needs Node 22+ and Chrome). */
-object webapp extends ScalaJSModule:
+  /** Website for the general model (`general/webapp`): pick a country, edit its income tax schedule, and see
+   *  rates by group and the revenue raised. Kept apart from the Saez–Zucman site (`webapp`), since the two are
+   *  different models, with different data and assumptions. Tasks as for [[WebApp]]. */
+  object webapp extends WebApp:
+    def moduleDeps = Seq(general.js, webcommon)
+    def standaloneName = "taxdelta-general.html"
+    def stagingDir = "/Users/swaldman/development/gitproj/www.mchange.com/tmp/saez-zucman-taxdelta-general"
+
+/** Code shared by the two websites (`webapp` and `general.webapp`): charts, controls, formatting, plans and
+ *  their JSON, the page frame, and the stylesheet (`webcommon/static`). Its `e2e/harness.mjs` runs both sites'
+ *  browser checks. */
+object webcommon extends ScalaJSModule:
   def scalaVersion = Versions.scala
   def scalaJSVersion = Versions.scalaJS
   def scalacOptions = Seq("-deprecation", "-feature", "-unchecked", "-Wunused:imports")
-  def moduleDeps = Seq(core.js, general.js)
+  def moduleDeps = Seq(core.js)
+  def mvnDeps = Seq(mvn"com.raquo::laminar::${Versions.laminar}")
+  def staticFiles = Task.Source(moduleDir / "static")
+  def harness = Task.Source(moduleDir / "e2e" / "harness.mjs")
+
+/** A Scala.js + Laminar website, built from `webcommon`'s static files, then its own (`<module>/static`).
+ *  `site` assembles it (optimized JS) in `out/<module>/site.dest`; `devSite` does the same with fast
+ *  (unoptimized) linking; `standalone` writes a single self-contained HTML file; `browserTest` runs the
+ *  end-to-end checks in `<module>/e2e/browser-test.mjs` (needs Node 22+ and Chrome); `stage` copies the site and
+ *  the standalone file to `stagingDir`. */
+trait WebApp extends ScalaJSModule:
+  def scalaVersion = Versions.scala
+  def scalaJSVersion = Versions.scalaJS
+  def scalacOptions = Seq("-deprecation", "-feature", "-unchecked", "-Wunused:imports")
   def mvnDeps = Seq(mvn"com.raquo::laminar::${Versions.laminar}")
   def scalaJSUseMainModuleInitializer = true
 
-  /** Display-only data from the workbook (historical tax rates), kept out of core. */
-  def generateDisplayWorksheets = Task:
-    writeFixture(Task.dest, "Sz2019Worksheet_history", "fixtures/sz2019/history.csv")
-    writeFixture(Task.dest, "Sz2019Worksheet_datahist", "fixtures/sz2019/datahist.csv")
-    PathRef(Task.dest)
-  override def generatedSources = Task( super.generatedSources() :+ generateDisplayWorksheets() )
+  def standaloneName : String
+  def stagingDir : String
 
   def staticFiles = Task.Source(moduleDir / "static")
 
-  private def assemble(static: os.Path, jsDir: os.Path, out: os.Path): Unit =
-    for p <- os.list(static) do os.copy(p, out / p.last, replaceExisting = true)
+  private def assemble(common: os.Path, static: os.Path, jsDir: os.Path, out: os.Path): Unit =
+    for dir <- Seq(common, static); p <- os.list(dir) do os.copy(p, out / p.last, replaceExisting = true)
     os.copy(jsDir / "main.js", out / "main.js", replaceExisting = true)
 
   def site = Task {
-    assemble(staticFiles().path, fullLinkJS().dest.path, Task.dest)
+    assemble(webcommon.staticFiles().path, staticFiles().path, fullLinkJS().dest.path, Task.dest)
     PathRef(Task.dest)
   }
 
   def devSite = Task {
-    assemble(staticFiles().path, fastLinkJS().dest.path, Task.dest)
+    assemble(webcommon.staticFiles().path, staticFiles().path, fastLinkJS().dest.path, Task.dest)
     PathRef(Task.dest)
   }
 
   def browserTest(args: String*) = Task.Command {
+    val _ = webcommon.harness()
     val script = moduleDir / "e2e" / "browser-test.mjs"
     val r = os.proc("node", script, site().path, standalone().path, args)
       .call(stdout = os.Inherit, stderr = os.Inherit, check = false)
@@ -186,19 +200,33 @@ object webapp extends ScalaJSModule:
     val html = os.read(dir / "index.html")
       .replace("""<link rel="stylesheet" href="styles.css">""", s"<style>\n$css\n</style>")
       .replace("""<script src="main.js"></script>""", s"<script>\n$js\n</script>")
-    os.write(Task.dest / "taxsim-demo.html", html)
-    PathRef(Task.dest / "taxsim-demo.html")
+    os.write(Task.dest / standaloneName, html)
+    PathRef(Task.dest / standaloneName)
   }
-
-  val StagingDir = "/Users/swaldman/development/gitproj/www.mchange.com/tmp/saez-zucman-taxdelta"
 
   def stage = Task {
     val siteDir        = site().path
     val standaloneSite = standalone().path
-    val stagingDir = os.Path(StagingDir)
+    val staging = os.Path(stagingDir)
 
-    os.makeDir.all(stagingDir)
-    os.copy.over(siteDir,stagingDir)
-    os.copy(standaloneSite,stagingDir / "standalone.html", replaceExisting=true)
+    os.makeDir.all(staging)
+    os.copy.over(siteDir, staging)
+    os.copy(standaloneSite, staging / "standalone.html", replaceExisting = true)
   }
 
+/** Website for the Saez–Zucman model: Scala.js + Laminar, static files in `webapp/static` (plus `webcommon`'s).
+ *  A port of the UI in saez-zucman-taxsim-scala, driving `core` through its model contexts: "The 2020 plans"
+ *  (`#/figures`) and "Build your own" (`#/simulator`). The general model has its own site, `general.webapp`.
+ *  Tasks as for [[WebApp]]: `./mill webapp.site`, `webapp.devSite`, `webapp.standalone`, `webapp.browserTest`,
+ *  `webapp.stage`. */
+object webapp extends WebApp:
+  def moduleDeps = Seq(core.js, webcommon)
+  def standaloneName = "taxsim-demo.html"
+  def stagingDir = "/Users/swaldman/development/gitproj/www.mchange.com/tmp/saez-zucman-taxdelta"
+
+  /** Display-only data from the workbook (historical tax rates), kept out of core. */
+  def generateDisplayWorksheets = Task:
+    writeFixture(Task.dest, "Sz2019Worksheet_history", "fixtures/sz2019/history.csv")
+    writeFixture(Task.dest, "Sz2019Worksheet_datahist", "fixtures/sz2019/datahist.csv")
+    PathRef(Task.dest)
+  override def generatedSources = Task( super.generatedSources() :+ generateDisplayWorksheets() )

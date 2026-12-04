@@ -120,9 +120,10 @@ the distribution of adults 20+, couples' income split equally, restated per head
   `Model` unchanged, with its own labels (`CountryLabels`) and instruments (`CountryCalculators`), and
   includes only the instruments whose inputs the data provide. `revenueChangeShareOfIncome(counterfactual)`
   reports a reform's revenue.
-- **UI:** the webapp's `#/countries` page (`CountriesPage`, `CountrySim`) runs `CountryContext` for each country:
+- **UI:** a site of its own, `general.webapp` (`CountriesPage`, `CountrySim`), separate from the Saez–Zucman site
+  (`webapp`), since the two are different models. It runs `CountryContext` for each country:
   pick a country, edit its schedule, see rates by group and the revenue change. Amounts are in national currency.
-  Groups with no income are shown as gaps, not 0%. Checked by `./mill webapp.browserTest`.
+  Groups with no income are shown as gaps, not 0%. Checked by `./mill general.webapp.browserTest`.
 - **Zero-income groups:** 150 of Gethin–Fisher's 176 countries (31 of the 36) have zero average income in
   P0–5, inherited from WID. A schedule change takes nothing from them, but a rate on no income is 0/0. The
   instrument must leave them at their current rate (0), and the UI should show them as having no income

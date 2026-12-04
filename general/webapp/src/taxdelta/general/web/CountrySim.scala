@@ -1,7 +1,8 @@
-package taxdelta.web
+package taxdelta.general.web
 
 import taxdelta.general.{CountryContext, FixtureTaxdeltaData}
 import taxdelta.model.{Group, PercentileGroup, Schedule, TopGroup}
+import taxdelta.web.{Format, GroupInfo, LeverValue, Policy}
 
 /** Income tax rates by group for one country, current law vs a plan. Groups with no income have no rate (NaN). */
 final case class CountryOutcome(sim: CountrySim, baseline: IndexedSeq[Double], proposed: IndexedSeq[Double]):
@@ -23,7 +24,7 @@ final case class CountryOutcome(sim: CountrySim, baseline: IndexedSeq[Double], p
   def delta: IndexedSeq[Double] = proposed.lazyZip(baseline).map(_ - _)
 
 /** Runs the general model ([[CountryContext]]) for one country-year of the generated fixtures. The only
- *  instrument so far is the individual income tax; its schedule is the only lever (`Levers.pitSchedule`). */
+ *  instrument so far is the individual income tax; its schedule is the only lever ([[CountrySim.PitSchedule]]). */
 final class CountrySim private (val data: FixtureTaxdeltaData):
   val c: CountryContext = CountryContext(data)
   import c.*
@@ -67,11 +68,11 @@ final class CountrySim private (val data: FixtureTaxdeltaData):
       if perAdult then s"Average pretax national income ${Format.amount(g.income, currency)} per adult"
       else s"Average pretax national income ${Format.amount(g.income, currency)} (per head of population)"
 
-  val current: Policy = Policy(Map(Levers.pitSchedule -> LeverValue.Sched(currentSchedule)))
+  val current: Policy = Policy(Map(CountrySim.PitSchedule -> LeverValue.Sched(currentSchedule)))
 
   /** Starting points for a plan, relative to this country's own schedule and incomes. */
   val presets: Seq[(String, String, Policy)] =
-    def plan(s: Schedule) = Policy(Map(Levers.pitSchedule -> LeverValue.Sched(s)))
+    def plan(s: Schedule) = Policy(Map(CountrySim.PitSchedule -> LeverValue.Sched(s)))
     Seq(
       ("current", "Current law", current),
       // Thresholds apply to taxable income, λ × an adult's own income, so 10× the average adult's income is a
@@ -81,11 +82,14 @@ final class CountrySim private (val data: FixtureTaxdeltaData):
     )
 
   def run(p: Policy): CountryOutcome =
-    val res = model.run(c.withIndividualIncomeTaxSchedule(p.schedule(Levers.pitSchedule)))(IndividualIncomeTax)
+    val res = model.run(c.withIndividualIncomeTaxSchedule(p.schedule(CountrySim.PitSchedule)))(IndividualIncomeTax)
     def rates(f: taxdelta.model.Group => Double) = gs.map(g => if g.averageIncome <= 0 then Double.NaN else f(g))
     CountryOutcome(this, rates(res(_).baselineTaxRate), rates(res(_).reformedTaxRate))
 
 object CountrySim:
+  /** The id of the only lever, the income tax schedule (as in the Saez–Zucman simulator's links). */
+  val PitSchedule = "pit.schedule"
+
   // Declared first: building the sims below reads them.
   private val euro = Set("AT", "BE", "CY", "DE", "EE", "ES", "FI", "FR", "GR", "HR", "IE", "IT", "LT", "LU", "LV", "MT", "NL", "PT", "SI", "SK")
   private val symbols: Map[String, String] = Map(

@@ -1,13 +1,15 @@
-package taxdelta.web
+package taxdelta.general.web
 
 import com.raquo.laminar.api.L.*
 import org.scalajs.dom
 
+import taxdelta.web.*
+
 import scala.scalajs.js.URIUtils
 
 /** The general (multi-country) model: pick a country, edit its income tax schedule, and see the income tax rate
- *  of every income group and the revenue raised. Route: `#/countries[?country=FR&plan=…]`, where `plan` is the
- *  JSON of the levers that differ from the country's current law, as on the simulator page. */
+ *  of every income group and the revenue raised. Route: `#/?country=FR&plan=…`, where `plan` is the JSON of the
+ *  levers that differ from the country's current law. */
 object CountriesPage:
 
   final case class State(iso: String, policy: Policy)
@@ -22,7 +24,7 @@ object CountriesPage:
     val ps = params(query)
     val sim = ps.get("country").flatMap(CountrySim(_)).getOrElse(CountrySim(CountrySim.DefaultIso).get)
     val changes = ps.get("plan").flatMap(s => scala.util.Try(PolicyJson.read(s)).toOption).getOrElse(Policy.empty)
-    val valid = changes.values.filter((k, v) => k == Levers.pitSchedule && v.isInstanceOf[LeverValue.Sched])
+    val valid = changes.values.filter((k, v) => k == CountrySim.PitSchedule && v.isInstanceOf[LeverValue.Sched])
     State(sim.iso, sim.current ++ Policy(valid))
 
   def query(s: State): String =
@@ -30,13 +32,25 @@ object CountriesPage:
     val diff = Policy(s.policy.values.filter((k, v) => !cur.get(k).contains(v)))
     s"?country=${s.iso}" + (if diff.values.isEmpty then "" else "&plan=" + URIUtils.encodeURIComponent(PolicyJson.write(diff)))
 
+  /** Whom the general model covers, and how its groups are formed. */
+  def populationNote: HtmlElement =
+    p(cls := "muted small",
+      "Adults (20 and over), ranked by pretax national income, with no one excluded for low income; incomes of couples split equally ",
+      "(WID's equal-split series, as used by Gethin and Fisher-Post). Income groups are percentiles, with finer groups ",
+      "within the top 1%, up to the top 0.001%; there is no separate top-400 group. ",
+      "Pretax national income is the measure of income throughout. ", Notes.broadIncomeDefinition,
+      "Tax rates are shares of it. Bracket thresholds are the law's, and apply to taxable income, which is much narrower: ",
+      "the note under the brackets says what an adult's pretax national income must be for each to apply. ",
+      "This is a different model from Saez and Zucman's US simulator (taxjusticenow.org), with different data, population and ",
+      "assumptions, so its rates are not comparable with that simulator's.")
+
   private val bottom50: GroupInfo => Boolean = _.percentile < 50
   private val middle40: GroupInfo => Boolean = g => g.percentile >= 50 && g.percentile < 90
   private val top10: GroupInfo => Boolean = _.percentile >= 90 - 1e-9
   private val top1: GroupInfo => Boolean = _.percentile >= 99 - 1e-9
   private val top01: GroupInfo => Boolean = _.percentile >= 99.9 - 1e-9
 
-  private val scheduleSpec = LeverSpec(Levers.pitSchedule, "Income tax brackets", "Individual income tax", LeverKind.Brackets(1.0))
+  private val scheduleSpec = LeverSpec(CountrySim.PitSchedule, "Income tax brackets", "Individual income tax", LeverKind.Brackets(1.0))
 
   def apply(initialQuery: String): HtmlElement =
     val init = parseQuery(initialQuery)
@@ -74,8 +88,8 @@ object CountriesPage:
           child <-- copied.signal.map(c => if c then span(cls := "toast", "Link copied") else emptyNode)
         ),
         fieldSet(cls := "section", legend("Individual income tax"),
-          Controls.brackets(scheduleSpec, LeverKind.Brackets(1.0), policy.signal.map(_.schedule(Levers.pitSchedule)),
-            current.schedule(Levers.pitSchedule), v => policy.update(_.set(Levers.pitSchedule, v)), sim.currency),
+          Controls.brackets(scheduleSpec, LeverKind.Brackets(1.0), policy.signal.map(_.schedule(CountrySim.PitSchedule)),
+            current.schedule(CountrySim.PitSchedule), v => policy.update(_.set(CountrySim.PitSchedule, v)), sim.currency),
           div(cls := "help", idAttr := "base-share-help",
             s"Thresholds are the law's, in ${sim.name}'s currency at ${sim.year} prices, and apply to taxable income. ",
             if sim.perAdult then
@@ -143,7 +157,7 @@ object CountriesPage:
 
     div(cls := "page",
       iso.signal.combineWith(policy.signal).map(State.apply) --> { s =>
-        dom.window.history.replaceState(null, "", "#/countries" + query(s))
+        dom.window.history.replaceState(null, "", "#/" + query(s))
       },
       div(cls := "lede",
         h1("Income tax around the world"),
@@ -151,7 +165,7 @@ object CountriesPage:
           s"The general model, with data for ${CountrySim.countries.size} countries (${CountrySim.Year}): ",
           "rates by income group from Gethin & Fisher-Post's Global Government Redistribution data, schedules from the OECD Tax Database. ",
           "Pick a country, change its income tax brackets, and see who pays more."),
-        App.generalPopulationNote,
+        populationNote,
         div(cls := "panel-actions", label(forId := "country-select", "Country "), countrySelect)
       ),
       child <-- sims.map(body)
