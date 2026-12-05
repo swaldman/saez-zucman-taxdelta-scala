@@ -28,6 +28,10 @@ trait SharedTests extends TestModule.Munit:
 
 def writeFixture(destPath : os.Path, cn : String, rp : String) = os.write(destPath / (cn +".scala"), FixtureSource.fromCsvResource("taxdelta.data",cn,rp).toString())
 
+/** Stages both sites (see [[WebApp]]'s `stage`). */
+def stageAll = Task:
+  Seq(webapp.stage(), general.webapp.stage())
+
 /** The pure simulation engine. No IO, no reflection: JS-safe. */
 object core extends Module:
   def generateWorksheets = Task:
@@ -212,6 +216,8 @@ trait WebApp extends ScalaJSModule:
     os.makeDir.all(staging)
     os.copy.over(siteDir, staging)
     os.copy(standaloneSite, staging / "standalone.html", replaceExisting = true)
+
+    PathRef(staging)
   }
 
 /** Website for the Saez–Zucman model: Scala.js + Laminar, static files in `webapp/static` (plus `webcommon`'s).
